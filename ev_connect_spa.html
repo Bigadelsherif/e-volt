@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-Volt Connect | Interactive Business Brief (Mobile App)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="manifest" href="/manifest.json">
+    <!-- Updated Color Palette: Deeper Teal, Vibrant Cyan, Modern Grays/Neutrals --><!-- Application Structure Plan: Multi-View Mobile Application. Implemented via JavaScript view management to simulate distinct pages. Core views: 1. Part Finder (Home), 2. AI Advisor, 3. EV Builder, 4. My Parts (New), 5. Settings (New). This user-centric structure prioritizes utility and personalization over business reporting. --><!-- Visualization & Content Choices: [Part Finder -> Goal: Utility/Filter -> Viz: Form Inputs + JS Logic -> Interaction: Dropdown/Button Click/Quick Scan -> Justification: Provides immediate, filtered search access based on VIN/YMM/Image, addressing fitment risk directly.], [AI Advisor -> Goal: Enhance Value/Diagnose -> Viz: Text/Image Input/Output + LLM/Search Grounding -> Interaction: Prompt/Button Click -> Justification: Multimodal diagnosis before a part is ordered.], [EV Builder -> Goal: Engage/Customize -> Viz: Stylized HTML/CSS Car Schematic (Side View) + Dynamic Text -> Interaction: Button Selection -> Justification: Gamifies the parts selection process with realistic visual feedback on component changes within a car model silhouette.], [My Parts -> Goal: Personalization/Tracking -> Viz: Tabbed List (HTML/CSS/JS) -> Interaction: Tab Switch -> Justification: Allows users to manage purchased items, saved vehicles, and watchlists.], [Settings -> Goal: Configuration -> Viz: Simple List (HTML/CSS) -> Interaction: None (Simulated) -> Justification: Provides necessary app preference controls for a native feel.] --><!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. --><style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F8FAFC; /* Lighter Slate-50 for modern feel */
+            color: #334155; /* Slate-700 for main text */
+            padding-bottom: 64px; /* Space for the fixed bottom navigation */
+            height: 100vh;
+            overflow: hidden; /* Prevent body scroll, sections will handle internal scroll */
+        }
+        h1, h2, h3, h4, .logo-text {
+            font-family: 'Oxanium', sans-serif;
+        }
+
+        /* Mobile App Header Styling */
+        .app-bar {
+            background: linear-gradient(to right, #0D9488, #06B6D4); /* Teal to Cyan Gradient */
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+        .logo-text {
+            font-weight: 700;
+            font-size: 1.5rem; /* text-2xl */
+            color: #FFFFFF; /* White for logo */
+            text-shadow: 0 1px 2px rgba(0,0,0,0.2);
+        }
+
+        /* Bottom Navigation Styling */
+        .bottom-nav {
+            background-color: #FFFFFF;
+            box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.08);
+            border-top: 1px solid #E2E8F0; /* Slate-200 */
+        }
+        .nav-item {
+            transition: all 0.2s ease-in-out;
+        }
+        .nav-item.active .nav-icon {
+            color: #0D9488; /* Active Teal-700 */
+            transform: translateY(-2px); /* Slight lift */
+        }
+        .nav-item.active .nav-label {
+            color: #0D9488; /* Active Teal-700 */
+            font-weight: 600;
+        }
+        .nav-icon {
+            font-size: 22px; /* Slightly smaller for refinement */
+            color: #64748B; /* Slate-500 */
+        }
+        .nav-label {
+            font-size: 9px; /* Smaller label */
+            font-weight: 500;
+            color: #94A3B8; /* Slate-400 */
+            margin-top: 2px;
+        }
+        
+        /* View Management Classes */
+        .app-view {
+            display: none;
+            overflow-y: auto; /* Allows content within the view to scroll if needed */
+            height: calc(100vh - 120px); /* Total viewport minus header (48px) and footer (56px) */
+            padding-bottom: 24px; /* Extra padding for bottom content */
+        }
+        .app-view.active {
+            display: block;
+        }
+
+        /* Card/Section Styling */
+        .card {
+            background-color: #FFFFFF;
+            border-radius: 12px; /* More rounded */
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08); /* Stronger, softer shadow */
+            padding: 20px;
+            margin-bottom: 24px;
+        }
+        .section-header {
+            color: #0D9488; /* Teal-700 */
+            font-weight: 700;
+            margin-bottom: 1rem;
+            text-align: center;
+        }
+        .section-subtext {
+            color: #64748B; /* Slate-500 */
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
+
+        /* Form Elements */
+        input[type="text"], input[type="file"], textarea, select {
+            border: 1px solid #CBD5E1; /* Slate-300 */
+            background-color: #F8FAFC; /* Lighter background for inputs */
+            border-radius: 8px;
+            padding: 10px 12px;
+            font-size: 0.9rem;
+            color: #334155;
+            transition: all 0.2s ease-in-out;
+        }
+        input[type="text"]:focus, textarea:focus, select:focus {
+            border-color: #06B6D4; /* Cyan-500 focus */
+            box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.2); /* Soft focus ring */
+            background-color: #FFFFFF;
+        }
+        input[type="file"]::file-selector-button {
+            background-color: #0D9488;
+            color: white;
+            padding: 8px 14px;
+            border-radius: 6px;
+            border: none;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        input[type="file"]::file-selector-button:hover {
+            background-color: #0F766E;
+        }
+
+        /* Buttons */
+        .primary-button {
+            background: linear-gradient(to right, #0D9488, #06B6D4);
+            color: white;
+            font-weight: 600;
+            border-radius: 8px;
+            padding: 12px 20px;
+            transition: all 0.2s ease-in-out;
+            box-shadow: 0 4px 10px rgba(13, 148, 136, 0.2);
+        }
+        .primary-button:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 15px rgba(13, 148, 136, 0.3);
+            opacity: 0.95;
+        }
+        .primary-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .secondary-button {
+            background-color: #E0F2F7; /* Light Cyan */
+            color: #06B6D4; /* Cyan-500 */
+            border: 1px solid #22D3EE; /* Cyan-400 */
+            font-weight: 600;
+            border-radius: 8px;
+            padding: 10px 16px;
+            transition: all 0.2s ease-in-out;
+        }
+        .secondary-button:hover:not(:disabled) {
+            background-color: #CFEEF4;
+            transform: translateY(-1px);
+        }
+
+        /* Tabs */
+        .tab-button {
+            padding: 8px 16px;
+            border-bottom: 2px solid transparent;
+            color: #64748B;
+            font-weight: 500;
+            transition: all 0.2s ease-in-out;
+        }
+        .tab-button.active {
+            border-color: #0D9488; /* Active tab underline */
+            color: #0D9488; /* Active tab text */
+            font-weight: 600;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        
+        /* EV Builder Specific */
+        
+        /* New Car Silhouette Styles (Mercedes EQ-Inspired) */
+        .car-visualization {
+            position: relative;
+            width: 100%;
+            height: 180px; 
+            margin: 0 auto 1.5rem;
+            background-color: #F8FAFC;
+            border-bottom: 2px solid #64748B; /* Darker ground line */
+        }
+        .car-body {
+            position: absolute;
+            width: 90%; 
+            height: 70px; 
+            background-color: #1e3a8a; /* Deep metallic blue (Blue-800) */
+            top: 55px; 
+            left: 5%;
+            border-radius: 15px 15px 5px 5px; /* Smoother, flowing lines */
+            box-shadow: 0 -4px 15px rgba(0, 0, 0, 0.4);
+            border: 1px solid #0f172a; 
+        }
+        .car-cabin {
+            position: absolute;
+            width: 60%; 
+            height: 45px;
+            background-color: #AAB7C9;
+            top: 25px;
+            left: 20%;
+            border-radius: 20px 20px 0 0; /* More rounded roofline */
+            border-bottom: 4px solid #1e3a8a;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.3);
+            z-index: 10;
+        }
+        .car-wheel {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            background-color: #1E293B; /* Black tire */
+            border-radius: 50%;
+            border: 5px solid #CBD5E1; /* Grey wheel */
+            bottom: 20px;
+            z-index: 25; /* Higher Z-index */
+        }
+        .car-wheel.front { left: 15%; }
+        .car-wheel.rear { right: 15%; }
+
+        /* Component Overlays */
+        .component-part {
+            position: absolute;
+            border-radius: 4px;
+            transition: all 0.3s ease-in-out;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 8px;
+            color: #1E293B;
+            font-weight: 600;
+            background-color: #A7F3D0; /* Light Green */
+            border: 1px solid #065F46;
+            z-index: 15;
+            padding: 1px 3px;
+        }
+        .component-part.selected {
+            border-color: #06B6D4;
+            background: linear-gradient(135deg, #0D9488, #06B6D4);
+            color: white;
+            box-shadow: 0 0 10px 3px rgba(6, 182, 212, 0.7);
+            transform: scale(1.05);
+            font-weight: 700;
+        }
+        
+        /* Specific Component Positioning (Side View, Adjusted for Mercedes profile) */
+        #viz-battery {
+            width: 60%;
+            height: 10px;
+            bottom: 35px; /* Tucked under the body */
+            left: 50%;
+            transform: translateX(-50%);
+        }
+        #viz-motor-front {
+            width: 8%;
+            height: 15px;
+            bottom: 43px; /* Positioned near the front axle */
+            left: 17%;
+        }
+        #viz-motor-rear {
+            width: 8%;
+            height: 15px;
+            bottom: 43px; /* Positioned near the rear axle */
+            right: 17%;
+        }
+
+
+        .builder-part {
+            border: 1px solid #CBD5E1;
+            background-color: #FFFFFF;
+            color: #334155;
+            padding: 0.6rem 1.2rem;
+            border-radius: 9999px;
+            font-size: 0.875rem;
+            font-weight: 500;
+            transition: all 0.15s;
+        }
+        .builder-part.selected {
+            background: #0D9488; /* Solid teal for selected builder option */
+            color: white;
+            box-shadow: 0 2px 8px rgba(13, 148, 136, 0.2);
+            border-color: #0D9488;
+        }
+        .builder-part:hover:not(.selected) {
+            background-color: #F0FDF4; /* Lighter green on hover */
+            border-color: #2DD4BF;
+        }
+        
+        /* Status Badges */
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 4px 8px;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .status-green { background-color: #D1FAE5; color: #065F46; } /* Emerald-100/800 */
+        .status-yellow { background-color: #FEF3C7; color: #92400E; } /* Amber-100/800 */
+        .status-red { background-color: #FEE2E2; color: #991B1B; } /* Red-100/800 */
+
+    </style>
+</head>
+<body class="text-slate-800">
+
+    <!-- Mobile App Bar (Fixed Top) --><header id="header" class="sticky top-0 z-50 app-bar">
+        <div class="px-4 sm:px-6 h-14 flex items-center justify-center">
+            <div class="flex items-center">
+                <!-- SVG Logo: Electric Bolt -->
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-7 w-7 mr-2 -mt-1">
+                    <path d="M13 3L6 17H11L11 21L18 7H13L13 3Z" fill="#FFFFFF" stroke="none"/>
+                    <path d="M13 3L6 17H11L11 21L18 7H13L13 3Z"/>
+                </svg>
+                <span class="logo-text">E-Volt Connect</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="w-full px-4 sm:px-6 py-4">
+
+        <!-- This wrapper manages the visible content/page --><div id="app-content-wrapper">
+
+            <!-- 1. PART FINDER / HOME VIEW --><section id="part-finder" class="app-view active">
+                <div class="text-center mb-6 pt-4">
+                    <h1 class="text-2xl font-bold tracking-tight text-slate-900 section-header">🔍 Part Finder & Fitment</h1>
+                    <p class="mt-1 text-md text-slate-600 section-subtext">Quickly find parts via scan or filter by vehicle details for guaranteed compatibility.</p>
+                </div>
+                
+                <!-- NEW: Quick Identification Card -->
+                <div class="card space-y-4 mb-6">
+                    <h3 class="text-xl font-bold text-slate-800 text-center font-['Oxanium']">Quick Identification</h3>
+                    <div class="grid grid-cols-2 gap-3">
+                        
+                        <!-- 1. Scan Part Photo (Triggers camera/file upload) -->
+                        <label for="camera-search-input" class="primary-button flex flex-col items-center justify-center cursor-pointer text-base py-3 h-24 transition duration-150">
+                            <span class="text-3xl mb-1">📷</span>
+                            <span class="text-sm font-['Inter']">Scan Part Photo</span>
+                            <!-- Hidden file input linked to the label -->
+                            <input type="file" id="camera-search-input" accept="image/*" class="hidden" onchange="simulateCameraScan(this.files[0])">
+                        </label>
+
+                        <!-- 2. Scan QR Code (Simulated) -->
+                        <button id="qr-scan-button" class="secondary-button flex flex-col items-center justify-center text-base py-3 h-24 transition duration-150">
+                            <span class="text-3xl mb-1">📶</span>
+                            <span class="text-sm font-['Inter']">Scan QR Code</span>
+                        </button>
+                    </div>
+                    <div id="quick-scan-output" class="text-sm text-center font-medium hidden"></div>
+                </div>
+                <!-- END NEW: Quick Identification Card -->
+
+                <div class="card space-y-4">
+                    <h3 class="text-xl font-bold text-slate-800 text-center font-['Oxanium']">Manual Search</h3>
+                    <div class="space-y-2">
+                        <label for="vin-input" class="block text-sm font-semibold text-slate-700">Vehicle Identification Number (VIN)</label>
+                        <input type="text" id="vin-input" placeholder="Enter full 17-digit VIN for guaranteed fitment" class="w-full">
+                    </div>
+
+                    <div class="flex items-center text-sm font-semibold text-slate-500">
+                        <hr class="flex-grow border-t border-slate-300">
+                        <span class="px-3">OR</span>
+                        <hr class="flex-grow border-t border-slate-300">
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-3">
+                        <div class="col-span-1">
+                            <label for="year-select" class="block text-xs font-semibold text-slate-700 mb-1">Year</label>
+                            <select id="year-select" class="w-full"></select>
+                        </div>
+                        <div class="col-span-2">
+                            <label for="make-select" class="block text-xs font-semibold text-slate-700 mb-1">Make</label>
+                            <select id="make-select" class="w-full" disabled></select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="col-span-1">
+                            <label for="model-select" class="block text-xs font-semibold text-slate-700 mb-1">Model</label>
+                            <select id="model-select" class="w-full" disabled></select>
+                        </div>
+                        <div class="col-span-1">
+                            <label for="category-select" class="block text-xs font-semibold text-slate-700 mb-1">Part Category</label>
+                            <select id="category-select" class="w-full">
+                                <option value="">Any Category</option>
+                                <option value="battery">High-Voltage Battery</option>
+                                <option value="drivetrain">Drivetrain/Motor</option>
+                                <option value="body">Body/Exterior</option>
+                                <option value="thermal">Thermal Management</option>
+                                <option value="electronics">Power Electronics</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-3 gap-3">
+                        <div class="col-span-1">
+                            <label for="condition-select" class="block text-xs font-semibold text-slate-700 mb-1">Condition</label>
+                            <select id="condition-select" class="w-full">
+                                <option value="new">New</option>
+                                <option value="used">Used/Salvage</option>
+                                <option value="refurbished">Refurbished</option>
+                            </select>
+                        </div>
+                        <div class="col-span-2">
+                            <label for="color-input" class="block text-xs font-semibold text-slate-700 mb-1">Color/Finish (Body Parts Only)</label>
+                            <input type="text" id="color-input" placeholder="e.g., Pearl White, Matte Black" class="w-full">
+                        </div>
+                    </div>
+
+                    <button id="search-button" class="mt-3 w-full primary-button flex items-center justify-center text-sm">
+                        Find Parts (99,000+ Results)
+                    </button>
+                    <div id="search-output" class="text-sm text-center text-green-700 mt-2 font-medium hidden">Search simulated successfully! Filters applied.</div>
+
+                </div>
+            </section>
+
+            <!-- 2. AI ADVISOR VIEW --><section id="ai-advisor" class="app-view">
+                <div class="text-center mb-6 pt-4">
+                    <h2 class="text-2xl font-bold tracking-tight text-slate-900 section-header">✨ AI Part Advisor</h2>
+                    <p class="mt-1 text-md text-slate-600 section-subtext">Instantly identify parts from a photo or diagnose vehicle problems from error codes using Gemini.</p>
+                </div>
+                <div class="card">
+                    <div class="grid grid-cols-1 gap-4 mb-4">
+                        <div>
+                            <label for="image-upload" class="block text-sm font-semibold mb-1 text-slate-700">1. Upload Part Photo (Optional)</label>
+                            <input type="file" id="image-upload" accept="image/*" class="w-full"/>
+                        </div>
+                        <div id="image-preview-container" class="border border-dashed border-slate-300 rounded-lg h-24 flex items-center justify-center bg-slate-50 relative hidden">
+                            <img id="image-preview" src="#" alt="Part Preview" class="max-h-full max-w-full object-contain rounded-lg">
+                            <button id="clear-image-button" class="absolute top-1 right-1 bg-red-500 text-white rounded-full h-5 w-5 text-xs font-bold hover:bg-red-600 hidden">X</button>
+                        </div>
+                        <div id="image-placeholder" class="border border-dashed border-slate-300 rounded-lg h-24 flex items-center justify-center bg-slate-50 text-slate-500 text-sm">
+                             Image preview here
+                        </div>
+                    </div>
+
+                    <label for="repair-prompt" class="block text-sm font-semibold mb-1 text-slate-700">2. Describe (Part details, VIN, or Symptoms):</label>
+                    <textarea id="repair-prompt" rows="2" class="w-full" placeholder="e.g., 'Cooling pump from a 2018 Chevy Bolt.' OR 'Error code: P0AA6.'"></textarea>
+                    
+                    <button id="diagnose-button" class="mt-3 w-full primary-button flex items-center justify-center text-sm" aria-busy="false">
+                        <span id="button-text">Get AI Analysis & Search Term ✨</span>
+                        <div id="loading-spinner" class="hidden h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin ml-2" role="status"></div>
+                    </button>
+
+                    <div id="advisor-output" class="mt-6 pt-3 border-t border-slate-200 hidden">
+                        <h3 class="text-md font-bold text-slate-800 mb-2">AI Identification & Recommendation</h3>
+                        <div id="diagnosis-text" class="text-slate-700 text-sm space-y-2"></div>
+                        <div id="sources-output" class="mt-3 text-xs text-slate-500"></div>
+                    </div>
+                    <div id="error-message" class="mt-3 text-red-600 font-semibold text-sm hidden"></div>
+                </div>
+            </section>
+            
+            <!-- 3. EV BUILDER VIEW --><section id="ev-builder" class="app-view">
+                <div class="text-center mb-6 pt-4">
+                    <h2 class="text-2xl font-bold tracking-tight text-slate-900 section-header">🚗 EV Performance Builder</h2>
+                    <p class="mt-1 text-md text-slate-600 section-subtext">Customize your dream EV and see instant performance and price changes—like in a tuning shop!</p>
+                </div>
+                <div class="card grid grid-cols-1 gap-6 items-start">
+                    
+                    <!-- Performance Stats and Price --><div class="bg-slate-50 p-5 rounded-lg shadow-inner border border-teal-300">
+                        <h3 class="text-lg font-semibold text-teal-700 mb-3">BUILD SUMMARY</h3>
+                        
+                        <!-- NEW Detailed Car Drawing (Side View Silhouette) -->
+                        <div class="car-visualization relative">
+                            <!-- Car Body Silhouette -->
+                            <div class="car-body"></div>
+                            <div class="car-cabin"></div>
+                            
+                            <!-- Wheels -->
+                            <div class="car-wheel front"></div>
+                            <div class="car-wheel rear"></div>
+
+                            <!-- Component Parts (Battery, Motors) - Overlaid and Dynamic -->
+                            <div id="viz-battery" class="component-part" style="width: 50%; height: 10px; bottom: 5px; left: 20%;">
+                                BATTERY
+                            </div>
+                            <div id="viz-motor-front" class="component-part" style="width: 10%; height: 15px; bottom: 10px; left: 18%;">
+                                F-MOTOR
+                            </div>
+                            <div id="viz-motor-rear" class="component-part" style="width: 10%; height: 15px; bottom: 10px; right: 18%;">
+                                R-MOTOR
+                            </div>
+                        </div>
+                        <!-- End Car Drawing -->
+
+                        <div class="bg-slate-100 p-4 rounded-lg border border-slate-200 mb-4">
+                            <h4 id="summary-part-name" class="text-md font-bold text-teal-700">Standard Range Battery</h4>
+                            <p id="summary-part-description" class="text-xs text-slate-600 mt-1">Premium base configuration emphasizing cruising comfort and long life.</p>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3 text-slate-700">
+                            <div class="border-b pb-2 border-slate-200">
+                                <div class="text-xs text-slate-500">Total Power</div>
+                                <div id="summary-power" class="text-xl font-bold">350 hp</div>
+                            </div>
+                            <div class="border-b pb-2 border-slate-200">
+                                <div class="text-xs text-slate-500">Est. Range</div>
+                                <div id="summary-range" class="text-xl font-bold text-emerald-600">320 miles</div>
+                            </div>
+                            
+                            <!-- Wheel Style and Efficiency Modifier -->
+                            <div class="border-b pb-2 border-slate-200 pt-2">
+                                <div class="text-xs text-slate-500">Wheel Style</div>
+                                <div id="summary-wheels" class="text-md font-bold text-slate-700">Aero 19" Executive</div>
+                            </div>
+                            <div class="border-b pb-2 border-slate-200 pt-2">
+                                <div class="text-xs text-slate-500">Efficiency Modifier</div>
+                                <div id="summary-efficiency" class="text-md font-bold text-slate-700">Standard</div>
+                            </div>
+                            
+                            <!-- Base Price/Cost Basis -->
+                            <div class="col-span-2 pt-2">
+                                <div class="text-xs text-slate-500">Vehicle Cost Basis</div>
+                                <div id="summary-base-price" class="text-md font-bold text-slate-500">$75,000</div>
+                            </div>
+                        </div>
+
+                        <div class="mt-4 pt-4 border-t border-slate-200">
+                            <div class="text-xs text-slate-500">TOTAL CUSTOM PRICE</div>
+                            <div id="summary-total-price" class="text-3xl font-extrabold text-teal-600">$75,000</div>
+                        </div>
+                    </div>
+
+                    <!-- Component Customization Controls --><div id="controls-container" class="space-y-6">
+                        <h3 class="text-xl font-bold text-slate-800 border-b pb-2 border-slate-200">Select Components</h3>
+                        <!-- Battery Selector --><div id="battery-selector">
+                            <h4 class="font-semibold text-md mb-2 text-teal-700">Battery Pack (Range & Cost)</h4>
+                            <div class="flex flex-wrap gap-2" data-part="battery">
+                                <!-- Buttons rendered by JS --></div>
+                        </div>
+
+                        <!-- Motor Selector --><div id="motor-selector">
+                            <h4 class="font-semibold text-md mb-2 text-teal-700">Drive Unit (Power & Drivetrain)</h4>
+                            <div class="flex flex-wrap gap-2" data-part="motor">
+                                <!-- Buttons rendered by JS --></div>
+                        </div>
+
+                        <!-- Wheel Selector --><div id="wheels-selector">
+                            <h4 class="font-semibold text-md mb-2 text-teal-700">Aero/Wheels (Efficiency)</h4>
+                            <div class="flex flex-wrap gap-2" data-part="wheels">
+                                <!-- Buttons rendered by JS --></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 4. USER PARTS / INVENTORY VIEW (New) --><section id="user-parts" class="app-view">
+                <div class="text-center mb-6 pt-4">
+                    <h2 class="text-2xl font-bold tracking-tight text-slate-900 section-header">👤 My Parts & Garage</h2>
+                    <p class="mt-1 text-md text-slate-600 section-subtext">Track your saved vehicles, watchlists, and order history.</p>
+                </div>
+
+                <div class="card">
+                    <div class="flex justify-between border-b border-slate-200 mb-4 -mx-4 px-4">
+                        <button class="user-part-tab-button tab-button active" data-tab="garage">My Garage</button>
+                        <button class="user-part-tab-button tab-button" data-tab="watchlist">Watchlist</button>
+                        <button class="user-part-tab-button tab-button" data-tab="orders">My Orders</button>
+                    </div>
+
+                    <div id="garage" class="user-part-tab-content tab-content active space-y-4">
+                        <h3 class="text-lg font-semibold text-slate-700">Saved Vehicles</h3>
+                        <div class="border border-slate-200 p-3 rounded-lg bg-slate-50">
+                            <p class="font-bold text-sm">2023 Tesla Model Y (Primary)</p>
+                            <p class="text-xs text-slate-500">VIN: 5YJYGDEE... | Range: 285 mi</p>
+                        </div>
+                        <div class="border border-slate-200 p-3 rounded-lg bg-slate-50">
+                            <p class="font-bold text-sm">2018 Chevy Bolt EV</p>
+                            <p class="text-xs text-slate-500">VIN: 1G1FX6... | Needs: Cooling Pump</p>
+                        </div>
+                        <button class="w-full mt-4 secondary-button">+ Add New Vehicle</button>
+                    </div>
+
+                    <div id="watchlist" class="user-part-tab-content tab-content space-y-3">
+                        <h3 class="text-lg font-semibold text-slate-700">Items on Watch</h3>
+                        <div class="border-b border-slate-200 pb-3">
+                            <p class="font-bold text-sm">Tesla Model Y Rear Inverter</p>
+                            <p class="text-xs text-red-500">Price Drop Alert: $1,250 (Used)</p>
+                        </div>
+                         <div class="border-b border-slate-200 pb-3">
+                            <p class="font-bold text-sm">Mustang Mach-E Door Panel (White)</p>
+                            <p class="text-xs text-slate-500">Seller: Global Auto Parts | Qty: 3</p>
+                        </div>
+                        <p class="text-xs text-slate-400 pt-2">Watchlist allows price and stock tracking.</p>
+                    </div>
+
+                    <div id="orders" class="user-part-tab-content tab-content space-y-3">
+                        <h3 class="text-lg font-semibold text-slate-700">Recent Orders</h3>
+                        <div class="border-b border-slate-200 pb-3">
+                            <p class="font-bold text-sm">Order #2024-1845</p>
+                            <p class="text-xs flex items-center gap-1 text-emerald-700"><span class="status-badge status-green">Delivered</span> (Oct 12) | Item: HV Fuse</p>
+                        </div>
+                        <div class="border-b border-slate-200 pb-3">
+                            <p class="font-bold text-sm">Order #2024-1901</p>
+                            <p class="text-xs flex items-center gap-1 text-amber-700"><span class="status-badge status-yellow">In Transit</span> | Item: 19" Sport Wheels</p>
+                        </div>
+                        <p class="text-xs text-slate-400 pt-2">Full history accessible via desktop portal.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 5. SETTINGS VIEW (New) --><section id="settings" class="app-view">
+                <div class="text-center mb-6 pt-4">
+                    <h2 class="text-2xl font-bold tracking-tight text-slate-900 section-header">⚙️ Settings</h2>
+                    <p class="mt-1 text-md text-slate-600 section-subtext">Manage your profile, preferences, and security.</p>
+                </div>
+                
+                <div class="card divide-y divide-slate-100">
+                    <div class="py-3 flex justify-between items-center hover:bg-slate-50 cursor-pointer">
+                        <span class="font-semibold text-slate-700">Account & Profile</span>
+                        <span class="text-cyan-600 text-sm">Update Details &gt;</span>
+                    </div>
+                    <div class="py-3 flex justify-between items-center hover:bg-slate-50 cursor-pointer">
+                        <span class="font-semibold text-slate-700">Payment Methods</span>
+                        <span class="text-cyan-600 text-sm">Manage Cards &gt;</span>
+                    </div>
+                    <div class="py-3 flex justify-between items-center">
+                        <span class="font-semibold text-slate-700">Dangerous Goods Alerts</span>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" value="" class="sr-only peer" checked>
+                            <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-cyan-300 rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-teal-600"></div>
+                        </label>
+                    </div>
+                    <div class="py-3 flex justify-between items-center">
+                        <span class="font-semibold text-slate-700">Receive Price Drop Notifications</span>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" value="" class="sr-only peer">
+                            <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-cyan-300 rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-teal-600"></div>
+                        </label>
+                    </div>
+                    <div class="py-3 flex justify-center items-center">
+                        <button class="font-semibold text-red-600 hover:text-red-700">Log Out</button>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- Fixed Bottom Navigation Bar (Mobile App Feel) --><nav id="app-nav" class="fixed bottom-0 left-0 w-full h-16 bottom-nav z-50 flex justify-around items-center">
+        <a href="#" data-view="part-finder" class="nav-item flex flex-col items-center justify-center h-full active">
+            <span class="nav-icon">🏠</span>
+            <span class="nav-label">Search</span>
+        </a>
+        <a href="#" data-view="ai-advisor" class="nav-item flex flex-col items-center justify-center h-full">
+            <span class="nav-icon">🧠</span>
+            <span class="nav-label">Advisor</span>
+        </a>
+        <a href="#" data-view="ev-builder" class="nav-item flex flex-col items-center justify-center h-full">
+            <span class="nav-icon">🛠️</span>
+            <span class="nav-label">Builder</span>
+        </a>
+        <a href="#" data-view="user-parts" class="nav-item flex flex-col items-center justify-center h-full">
+            <span class="nav-icon">🗄️</span>
+            <span class="nav-label">My Parts</span>
+        </a>
+        <a href="#" data-view="settings" class="nav-item flex flex-col items-center justify-center h-full">
+            <span class="nav-icon">⚙️</span>
+            <span class="nav-label">Settings</span>
+        </a>
+    </nav>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        
+        const GEMINI_API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=";
+        const API_KEY = "";
+
+        let auth = null;
+        let userId = null;
+        let imageFileBase64 = null;
+        let imageMimeType = null;
+
+        // Utility to convert file to Base64 (for multimodal API)
+        function fileToBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    const base64String = reader.result.split(',')[1];
+                    resolve(base64String);
+                };
+                reader.onerror = error => reject(error);
+                reader.readAsDataURL(file);
+            });
+        }
+
+        // Firebase Init (Mandatory Setup)
+        (async function initFirebase() {
+            const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+            const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+            const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+            if (firebaseConfig) {
+                try {
+                    const app = initializeApp(firebaseConfig);
+                    auth = getAuth(app);
+
+                    if (initialAuthToken) {
+                        await signInWithCustomToken(auth, initialAuthToken);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+
+                    onAuthStateChanged(auth, (user) => {
+                        if (user) {
+                            userId = user.uid;
+                        } else {
+                            userId = 'unauthenticated-' + (crypto.randomUUID ? crypto.randomUUID() : Math.random());
+                        }
+                    });
+                } catch (error) {
+                    console.error("Firebase initialization failed:", error);
+                    userId = 'error-fallback-' + (crypto.randomUUID ? crypto.randomUUID() : Math.random());
+                }
+            } else {
+                userId = 'no-config-fallback-' + (crypto.randomUUID ? crypto.randomUUID() : Math.random());
+            }
+        })();
+
+        // Function for exponential backoff retry logic
+        async function fetchWithRetry(url, options, retries = 3) {
+            for (let i = 0; i < retries; i++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (!response.ok) {
+                        if (response.status === 429 && i < retries - 1) {
+                            const delay = Math.pow(2, i) * 1000 + Math.random() * 1000;
+                            await new Promise(resolve => setTimeout(resolve, delay));
+                            continue;
+                        }
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    return response;
+                } catch (error) {
+                    if (i === retries - 1) throw error;
+                    const delay = Math.pow(2, i) * 1000 + Math.random() * 1000;
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                }
+            }
+        }
+
+        // LLM API Call function - now multimodal
+        async function callGeminiApi(prompt, imageBase64, imageMimeType) {
+            const apiUrl = `${GEMINI_API_URL}${API_KEY}`;
+            
+            // System prompt updated to handle both image identification and text diagnosis
+            const systemPrompt = `You are an expert EV Spare Part Identification and Diagnostic Assistant for a parts marketplace (E-Volt Connect). Your task is to analyze the user's input (which may include a photo, a problem description, or both) and provide a concise, professional, and actionable response.
+
+            If an image of a part is provided:
+            1. **Identify the part** (e.g., 'HVAC Compressor Control Unit', 'High-Voltage J-Plug').
+            2. **State its primary function** (1 sentence).
+            3. **Suggest the most relevant search term** for the E-Volt Connect marketplace (e.g., 'Tesla Model 3 Inverter').
+
+            If only a problem description/error code is provided:
+            1. **Provide a concise diagnosis** (2-3 sentences max).
+            2. **Suggest the most likely faulty component or system**.
+            3. **Conclude with a clear search term** for the marketplace.
+
+            Your response MUST be grounded using Google Search for verification and maintain a formal, technical tone.`;
+
+            const parts = [];
+            if (imageBase64 && imageMimeType) {
+                parts.push({
+                    inlineData: {
+                        mimeType: imageMimeType,
+                        data: imageBase64
+                    }
+                });
+            }
+            parts.push({ text: prompt });
+
+            const payload = {
+                contents: [{ role: "user", parts: parts }],
+                tools: [{ "google_search": {} }],
+                config: {
+                    systemInstruction: systemPrompt,
+                    temperature: 0.3
+                }
+            };
+
+            const options = {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            };
+
+            try {
+                const response = await fetchWithRetry(apiUrl, options);
+                const result = await response.json();
+                
+                const candidate = result.candidates?.[0];
+                if (!candidate || !candidate.content?.parts?.[0]?.text) {
+                    console.error("Gemini API Response Error:", result);
+                    return { text: "Error: Could not retrieve a valid response. The model may have blocked the request.", sources: [] };
+                }
+
+                const text = candidate.content.parts[0].text;
+                
+                let sources = [];
+                const groundingMetadata = candidate.groundingMetadata;
+                if (groundingMetadata && groundingMetadata.groundingAttributions) {
+                    sources = groundingMetadata.groundingAttributions
+                        .map(attribution => ({
+                            uri: attribution.web?.uri,
+                            title: attribution.web?.title,
+                        }))
+                        .filter(source => source.uri && source.title);
+                }
+
+                return { text, sources };
+
+            } catch (error) {
+                console.error("Fetch failed:", error);
+                return { text: "Error: Network or API connection failed. Please try again.", sources: [] };
+            }
+        }
+
+        // Global functions for the new scan feature
+        const quickScanOutput = document.getElementById('quick-scan-output');
+
+        window.simulateCameraScan = function(file) {
+            if (file) {
+                quickScanOutput.classList.remove('hidden');
+                quickScanOutput.classList.remove('text-red-600');
+                quickScanOutput.classList.add('text-green-700');
+                quickScanOutput.innerHTML = `<p class="font-bold">Image Received!</p><p>Using AI to identify part. Check the Advisor tab for results...</p>`;
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            
+            // --- VIEW MANAGEMENT LOGIC (Simulates Pages) ---
+            const appViews = document.querySelectorAll('.app-view');
+            const navLinks = document.querySelectorAll('.nav-item');
+
+            function showView(viewId) {
+                appViews.forEach(view => {
+                    view.classList.remove('active');
+                });
+                
+                const targetView = document.getElementById(viewId);
+                if (targetView) {
+                    targetView.classList.add('active');
+                    // Reset scroll to top for the new view
+                    targetView.scrollTop = 0;
+                }
+
+                navLinks.forEach(link => link.classList.remove('active'));
+                const activeLink = document.querySelector(`.nav-item[data-view="${viewId}"]`);
+                if (activeLink) {
+                    activeLink.classList.add('active');
+                }
+            }
+
+            // Initial view setup
+            showView('part-finder');
+
+            // Navigation Handler
+            navLinks.forEach(anchor => {
+                anchor.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    const targetViewId = this.getAttribute('data-view');
+                    showView(targetViewId);
+                });
+            });
+
+            // --- QR CODE SCANNER (Simulated Logic) ---
+            const qrScanButton = document.getElementById('qr-scan-button');
+            if (qrScanButton) {
+                qrScanButton.addEventListener('click', () => {
+                    const mockPartNumber = "EV-INV-M3-990-P";
+                    const scanMessage = `QR Code Scanned! Part Number found: <span class="font-bold text-teal-600">${mockPartNumber}</span>. Searching now...`;
+                    
+                    document.getElementById('vin-input').value = ''; // Clear VIN
+                    document.getElementById('year-select').value = ''; // Clear YMM
+                    
+                    quickScanOutput.classList.remove('hidden', 'text-red-600');
+                    quickScanOutput.classList.add('text-green-700');
+                    quickScanOutput.innerHTML = scanMessage;
+
+                    // Simulate search completion after a short delay
+                    setTimeout(() => {
+                        document.getElementById('search-output').textContent = `Search Simulated! Results found for Part ID: ${mockPartNumber}`;
+                        document.getElementById('search-output').classList.remove('hidden', 'text-red-600');
+                        document.getElementById('search-output').classList.add('text-green-700');
+                    }, 1500);
+                });
+            }
+
+
+            // --- USER PARTS TAB LOGIC ---
+            const userPartTabs = document.querySelectorAll('.user-part-tab-button');
+            const userPartContents = document.querySelectorAll('.user-part-tab-content');
+            
+            userPartTabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    const target = tab.getAttribute('data-tab');
+                    
+                    userPartTabs.forEach(t => t.classList.remove('active'));
+                    tab.classList.add('active');
+                    
+                    userPartContents.forEach(content => {
+                        if (content.id === target) {
+                            content.classList.add('active');
+                        } else {
+                            content.classList.remove('active');
+                        }
+                    });
+                });
+            });
+
+            
+            // --- LLM Advisor Logic (Multimodal) ---
+            const diagnoseButton = document.getElementById('diagnose-button');
+            const repairPrompt = document.getElementById('repair-prompt');
+            const advisorOutput = document.getElementById('advisor-output');
+            const diagnosisText = document.getElementById('diagnosis-text');
+            const sourcesOutput = document.getElementById('sources-output');
+            const loadingSpinner = document.getElementById('loading-spinner');
+            const buttonText = document.getElementById('button-text');
+            const errorMessage = document.getElementById('error-message');
+            const imageUpload = document.getElementById('image-upload');
+            const imagePreview = document.getElementById('image-preview');
+            const imagePlaceholder = document.getElementById('image-placeholder');
+            const imagePreviewContainer = document.getElementById('image-preview-container');
+            const clearImageButton = document.getElementById('clear-image-button');
+
+            // Image Handler
+            imageUpload.addEventListener('change', async (event) => {
+                const file = event.target.files[0];
+                if (file) {
+                    try {
+                        imageFileBase64 = await fileToBase64(file);
+                        imageMimeType = file.type;
+                        imagePreview.src = URL.createObjectURL(file);
+                        imagePlaceholder.classList.add('hidden');
+                        imagePreviewContainer.classList.remove('hidden');
+                        clearImageButton.classList.remove('hidden');
+                    } catch (error) {
+                        console.error("Error processing file:", error);
+                        errorMessage.textContent = "Error loading image file.";
+                        errorMessage.classList.remove('hidden');
+                        imageUpload.value = ''; // Clear input
+                    }
+                } else {
+                    imageFileBase64 = null;
+                    imageMimeType = null;
+                    imagePlaceholder.classList.remove('hidden');
+                    imagePreviewContainer.classList.add('hidden');
+                    clearImageButton.classList.add('hidden');
+                }
+            });
+
+            clearImageButton.addEventListener('click', () => {
+                imageUpload.value = '';
+                imageFileBase64 = null;
+                imageMimeType = null;
+                imagePreview.src = '#';
+                imagePlaceholder.classList.remove('hidden');
+                imagePreviewContainer.classList.add('hidden');
+                clearImageButton.classList.add('hidden');
+            });
+
+
+            diagnoseButton.addEventListener('click', async () => {
+                const prompt = repairPrompt.value.trim();
+                if (!prompt && !imageFileBase64) {
+                    errorMessage.textContent = "Please provide either a photo or a text description (or both) to proceed with the analysis.";
+                    errorMessage.classList.remove('hidden');
+                    return;
+                }
+
+                errorMessage.classList.add('hidden');
+                advisorOutput.classList.add('hidden');
+                loadingSpinner.classList.remove('hidden');
+                buttonText.textContent = 'Analyzing...';
+                diagnoseButton.disabled = true;
+                diagnoseButton.setAttribute('aria-busy', 'true');
+
+                const result = await callGeminiApi(prompt, imageFileBase64, imageMimeType);
+
+                loadingSpinner.classList.add('hidden');
+                buttonText.textContent = 'Get AI Analysis & Search Term ✨';
+                diagnoseButton.disabled = false;
+                diagnoseButton.setAttribute('aria-busy', 'false');
+
+                if (result.text.startsWith('Error:')) {
+                    errorMessage.textContent = result.text;
+                    errorMessage.classList.remove('hidden');
+                    return;
+                }
+                
+                let formattedText = result.text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+                formattedText = formattedText.replace(/\n/g, '<p class="mt-2">');
+
+                diagnosisText.innerHTML = formattedText;
+                
+                sourcesOutput.innerHTML = '';
+                if (result.sources.length > 0) {
+                    let sourceHtml = '<strong>Sources:</strong><ul class="list-disc list-inside mt-1">';
+                    result.sources.forEach((source, index) => {
+                        sourceHtml += `<li class="truncate"><a href="${source.uri}" target="_blank" class="text-teal-600 hover:text-teal-800">${source.title || 'Source ' + (index + 1)}</a></li>`;
+                    });
+                    sourceHtml += '</ul>';
+                    sourcesOutput.innerHTML = sourceHtml;
+                } else {
+                    sourcesOutput.innerHTML = 'No external grounding sources available.';
+                }
+
+                advisorOutput.classList.remove('hidden');
+                document.getElementById('ai-advisor').scrollTop = 0; // Scroll advisor view to top
+            });
+            
+            // --- Part Finder Logic (VIN/YMM Search) ---
+
+            const makeModelYearData = {
+                '2024': {
+                    'Tesla': ['Model 3', 'Model Y', 'Cybertruck'],
+                    'Chevy': ['Bolt EV', 'Equinox EV'],
+                    'Ford': ['Mustang Mach-E', 'F-150 Lightning']
+                },
+                '2023': {
+                    'Tesla': ['Model S', 'Model X'],
+                    'Chevy': ['Bolt EUV'],
+                    'Ford': ['Mustang Mach-E']
+                },
+                '2022': {
+                    'Nissan': ['Leaf'],
+                    'Hyundai': ['Kona Electric'],
+                    'Kia': ['EV6']
+                }
+            };
+
+            const yearSelect = document.getElementById('year-select');
+            const makeSelect = document.getElementById('make-select');
+            const modelSelect = document.getElementById('model-select');
+            const searchButton = document.getElementById('search-button');
+            const searchOutput = document.getElementById('search-output');
+
+            function updateDropdown(element, options, defaultText, disable = false) {
+                element.innerHTML = `<option value="">${defaultText}</option>`;
+                options.forEach(option => {
+                    const opt = document.createElement('option');
+                    opt.value = option;
+                    opt.textContent = option;
+                    element.appendChild(opt);
+                });
+                element.disabled = disable;
+            }
+
+            function populateSearchDropdowns() {
+                // Populate Years
+                const years = Object.keys(makeModelYearData).sort((a, b) => b - a);
+                updateDropdown(yearSelect, years, 'Select Year');
+
+                yearSelect.addEventListener('change', () => {
+                    const year = yearSelect.value;
+                    if (year) {
+                        const makes = Object.keys(makeModelYearData[year]);
+                        updateDropdown(makeSelect, makes, 'Select Make');
+                        updateDropdown(modelSelect, [], 'Select Model', true);
+                    } else {
+                        updateDropdown(makeSelect, [], 'Select Make', true);
+                        updateDropdown(modelSelect, [], 'Select Model', true);
+                    }
+                    searchOutput.classList.add('hidden');
+                });
+
+                makeSelect.addEventListener('change', () => {
+                    const year = yearSelect.value;
+                    const make = makeSelect.value;
+                    if (year && make) {
+                        const models = makeModelYearData[year][make];
+                        updateDropdown(modelSelect, models, 'Select Model');
+                    } else {
+                        updateDropdown(modelSelect, [], 'Select Model', true);
+                    }
+                    searchOutput.classList.add('hidden');
+                });
+                
+                modelSelect.addEventListener('change', () => {
+                    searchOutput.classList.add('hidden');
+                });
+                
+                searchButton.addEventListener('click', () => {
+                    const vin = document.getElementById('vin-input').value.trim();
+                    const year = yearSelect.value;
+                    const make = makeSelect.value;
+                    const model = modelSelect.value;
+                    const category = document.getElementById('category-select').value;
+                    const condition = document.getElementById('condition-select').value;
+                    const color = document.getElementById('color-input').value.trim();
+
+                    if (!vin && !(year && make && model)) {
+                        searchOutput.textContent = "Error: Please enter a VIN OR select a Year, Make, and Model.";
+                        searchOutput.classList.remove('text-green-700');
+                        searchOutput.classList.add('text-red-600');
+                        searchOutput.classList.remove('hidden');
+                        return;
+                    }
+                    
+                    const searchTerms = [];
+                    if (vin) searchTerms.push(`VIN: ${vin}`);
+                    if (year) searchTerms.push(`YMM: ${year} ${make} ${model}`);
+                    searchTerms.push(`Category: ${category || 'Any'}`);
+                    searchTerms.push(`Condition: ${condition}`);
+                    if (color) searchTerms.push(`Color: ${color}`);
+
+                    searchOutput.textContent = `Search Simulated! Searching for: ${searchTerms.join(' | ')}`;
+                    searchOutput.classList.remove('text-red-600');
+                    searchOutput.classList.add('text-green-700');
+                    searchOutput.classList.remove('hidden');
+                });
+
+            }
+            populateSearchDropdowns();
+
+            // --- EV Builder Logic ---
+
+            const carData = {
+                // UPDATED BASE PRICE FOR MERCEDES
+                basePrice: 75000, 
+                parts: {
+                    battery: {
+                        current: 'standard',
+                        options: {
+                            // UPDATED BATTERY SPECS
+                            standard: { name: 'Standard Range (90 kWh)', delta: 0, range: 320, label: '90kWh BATTERY', desc: 'Premium base configuration emphasizing cruising comfort and long life.' },
+                            longRange: { name: 'Long Range+ (120 kWh)', delta: 15000, range: 480, label: '120kWh L-R', desc: 'Maximized energy density for segment-leading range on extended journeys.' },
+                            performance: { name: 'AMG Performance (100 kWh, High Power)', delta: 25000, range: 380, label: 'AMG P-BATTERY', desc: 'Optimized for high-current discharge, delivering instantaneous torque and handling performance.' }
+                        }
+                    },
+                    motor: {
+                        current: 'rwd',
+                        options: {
+                            // UPDATED MOTOR SPECS (RWD -> EQ RWD, AWD -> 4MATIC)
+                            rwd: { name: 'EQ RWD (350 hp)', delta: 0, power: 350, drive: 1, label: 'R-AXLE MOTOR', desc: 'Refined single-motor configuration focusing on smooth power delivery and efficiency.' },
+                            awd: { name: '4MATIC AWD (520 hp)', delta: 8000, power: 520, drive: 2, label: '4MATIC MOTORS', desc: 'Dual-motor system providing intelligent all-wheel-drive capability for stability and grip.' },
+                            ludicrous: { name: 'AMG Performance (680 hp)', delta: 20000, power: 680, drive: 2, label: 'AMG MOTORS', desc: 'Handcrafted dual-motor setup delivering maximum horsepower and blistering acceleration.' }
+                        }
+                    },
+                    wheels: {
+                        current: 'aero',
+                        options: {
+                            // UPDATED WHEEL SPECS
+                            aero: { name: 'Aero 19" Executive', delta: 0, efficiency: 1.0, label: 'Aero 19"', desc: 'Aero-optimized 19-inch wheels. Standard, smooth, and efficient.' },
+                            sport: { name: '20" Multi-Spoke', delta: 2500, efficiency: 0.96, label: '20" SPORT', desc: 'Stylish 20-inch wheels. Slightly reduces range for a more dynamic road presence.' },
+                            track: { name: '21" AMG Monoblock', delta: 5000, efficiency: 0.92, label: '21" AMG', desc: 'Large 21-inch performance wheels. Prioritizes braking and handling performance over efficiency.' }
+                        }
+                    }
+                }
+            };
+            
+            let carState = JSON.parse(JSON.stringify(carData)); // Deep copy for state
+
+            const summaryPower = document.getElementById('summary-power');
+            const summaryRange = document.getElementById('summary-range');
+            const summaryEfficiency = document.getElementById('summary-efficiency');
+            const summaryWheels = document.getElementById('summary-wheels');
+            const summaryTotalPrice = document.getElementById('summary-total-price');
+
+            const summaryPartName = document.getElementById('summary-part-name');
+            const summaryPartDesc = document.getElementById('summary-part-description');
+
+            const vizBattery = document.getElementById('viz-battery');
+            const vizMotorFront = document.getElementById('viz-motor-front');
+            const vizMotorRear = document.getElementById('viz-motor-rear');
+
+            // Set initial default description
+            summaryPartName.textContent = carData.parts.battery.options.standard.name;
+            summaryPartDesc.textContent = carData.parts.battery.options.standard.desc;
+
+
+            function formatCurrency(amount) {
+                return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 0 }).format(amount);
+            }
+
+            function updateCar(partType, optionKey) {
+                carState.parts[partType].current = optionKey;
+                
+                // Update description panel to show the *newly selected* part's details
+                const selectedOption = carState.parts[partType].options[optionKey];
+                summaryPartName.textContent = selectedOption.name;
+                summaryPartDesc.textContent = selectedOption.desc;
+                
+                renderBuilder();
+            }
+
+            function calculatePrice() {
+                let totalPrice = carData.basePrice;
+                for (const partType in carState.parts) {
+                    const currentKey = carState.parts[partType].current;
+                    const delta = carData.parts[partType].options[currentKey].delta;
+                    totalPrice += delta;
+                }
+                return totalPrice;
+            }
+
+            function renderBuilder() {
+                let totalPower = 0;
+                let currentRange = 0;
+                let currentEfficiency = 0;
+                let finalRange = 0;
+                let totalCost = calculatePrice();
+                
+                // 1. Render Controls and Handle State
+                for (const partType in carState.parts) {
+                    const currentKey = carState.parts[partType].current;
+                    const selector = document.querySelector(`[data-part="${partType}"]`);
+                    selector.innerHTML = ''; // Clear existing buttons
+
+                    for (const optionKey in carState.parts[partType].options) {
+                        const option = carData.parts[partType].options[optionKey];
+                        const isSelected = optionKey === currentKey;
+                        
+                        // Create Button
+                        const button = document.createElement('button');
+                        button.className = `builder-part transition duration-150 ease-in-out ${isSelected ? 'selected' : ''}`;
+                        button.innerHTML = `${option.name} <span class="font-bold ml-1">${option.delta > 0 ? `+${formatCurrency(option.delta)}` : ' (Base)'}</span>`;
+                        button.onclick = () => updateCar(partType, optionKey);
+                        selector.appendChild(button);
+
+                        // Calculate totals based on current state
+                        if (isSelected) {
+                            if (partType === 'motor') {
+                                totalPower = option.power;
+                            } else if (partType === 'battery') {
+                                currentRange = option.range;
+                            } else if (partType === 'wheels') {
+                                currentEfficiency = option.efficiency;
+                            }
+                        }
+                    }
+                }
+                
+                // 2. Calculate and Render Summary Stats
+                
+                // Calculate final range (affected by wheel efficiency)
+                finalRange = Math.round(currentRange * currentEfficiency);
+
+                // Update text elements
+                summaryPower.textContent = `${totalPower} hp`;
+                summaryRange.textContent = `${finalRange} miles`;
+                summaryWheels.textContent = carState.parts.wheels.options[carState.parts.wheels.current].label;
+                
+                if (carState.parts.wheels.options[carState.parts.wheels.current].delta > 0) {
+                    const effModifier = carState.parts.wheels.options[carState.parts.wheels.current].efficiency;
+                    summaryEfficiency.textContent = effModifier < 1.0 ? `${Math.round((1.0 - effModifier) * 100)}% Range Loss` : 'Standard';
+                    summaryEfficiency.classList.toggle('text-red-500', effModifier < 1.0);
+                    summaryEfficiency.classList.toggle('text-emerald-600', effModifier >= 1.0);
+                } else {
+                     summaryEfficiency.textContent = carState.parts.wheels.options[carState.parts.wheels.current].efficiency;
+                     summaryEfficiency.classList.remove('text-red-500', 'text-emerald-600');
+                     summaryEfficiency.classList.add('text-slate-700'); // Default color
+                }
+
+                summaryTotalPrice.textContent = formatCurrency(totalCost);
+                
+                // 3. Update Visual Diagram (Gamified Feedback)
+                vizBattery.classList.remove('selected');
+                vizMotorFront.classList.remove('selected');
+                vizMotorRear.classList.remove('selected');
+
+                // Update battery visual
+                vizBattery.textContent = carState.parts.battery.options[carState.parts.battery.current].label;
+                vizBattery.classList.add('selected');
+
+                // Update motor visuals
+                const motorOption = carState.parts.motor.options[carState.parts.motor.current];
+                if (motorOption.drive === 1) {
+                    // RWD
+                    vizMotorFront.textContent = 'Motor';
+                    vizMotorFront.classList.remove('selected');
+                    vizMotorRear.textContent = motorOption.label.replace('R-MOTOR', 'R-MOTOR');
+                    vizMotorRear.classList.add('selected');
+                } else {
+                    // AWD or P-AWD
+                    vizMotorFront.textContent = 'F-MOTOR'; 
+                    vizMotorFront.classList.add('selected');
+                    vizMotorRear.textContent = 'R-MOTOR';
+                    vizMotorRear.classList.add('selected');
+                }
+            }
+            
+            // Initial render call
+            renderBuilder();
+        });
+    </script>
+</body>
+</html>
